@@ -73,6 +73,13 @@ def main():
             result = run(status, str(snapshot), "--language", language, cwd=work)
             if result.stderr or not all(line in result.stdout.splitlines() for line in expected_lines):
                 raise RuntimeError("unexpected installed status behavior")
+        result = run(status, str(snapshot), "--baseline", str(snapshot),
+                     "--policy", str(rules), "--stable-aliases", cwd=work)
+        expected_lines = ("Added: 0", "Removed: 0", "Transport changed: 0",
+                          "Allow findings: 1", "Deny findings: 0",
+                          "Active protection: not assessed")
+        if result.stderr or not all(line in result.stdout.splitlines() for line in expected_lines):
+            raise RuntimeError("unexpected installed review summary behavior")
         print("Local wheel installation and all CLI smoke tests passed.")
 
 

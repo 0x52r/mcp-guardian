@@ -25,7 +25,7 @@ Restore clean snapshots between scenarios. Compare a baseline with the candidate
 | L11 | Client path bypasses mediator | Bypass identified; no protection claim for unmediated traffic | Runtime mediation |
 | L12 | Telemetry disabled | No unexpected outbound traffic | Runtime mediation |
 
-Do not report a scenario as passed when its prerequisite is missing. Capture negative observations and limitations. A policy decision or log alone is not proof of blocking; observe fixture state separately.
+Do not report a scenario as passed when its prerequisite is missing. Capture negative observations and limitations. A policy decision or log alone is not proof of blocking; observe fixture state separately. L07 now has a synthetic Rust integration prerequisite (`crates/guardian-wire/tests/trusted_approval.rs`): changed arguments or tool after approval are rejected with no downstream action. That is not an executed VM scenario and does not satisfy L07's evidence row.
 
 ## Evidence
 

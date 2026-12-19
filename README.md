@@ -6,6 +6,7 @@
 
 [![CI](https://github.com/clauberson/mcp-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/clauberson/mcp-guardian/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/clauberson-mcp-guardian-enqnp6?v=44c4da20063481d9031b9b9f03496670)](https://m8ven.ai/mcp/clauberson-mcp-guardian-enqnp6?s=readme)
 
 **Status: experimental foundation — pre-release.** No production security guarantee.
 

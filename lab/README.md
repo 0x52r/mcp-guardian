@@ -1,6 +1,6 @@
 # Isolated security validation laboratory
 
-DEC-011 option C; issue #18. This is a proposed and unexecuted VM plan, not evidence of runtime protection.
+DEC-011 option C; issue #18. This is a proposed and unexecuted VM plan, not evidence of runtime protection. The local scaffold below is executable, but it is still not VM evidence.
 
 ## Topology and authorization
 
@@ -36,6 +36,12 @@ Use the offline baseline runner below only for current implemented features:
     python lab/offline_baseline.py
 
 The runner uses synthetic in-memory inputs and records only assertion outcomes. No VM provisioning, network access, MCP server launch, active enforcement or claim of certification.
+
+## Local reproducible scaffold (no VM)
+
+    python lab/lab_scaffold.py
+
+This combines the offline baseline, the fixed stdio baseline and a strict framing check into one deterministic `local_lab_scaffold` bundle. It validates the sanitized declarative topology in `lab/topology.py` and records its SHA-256. Every L01–L12 entry in the bundle's `scenarios` list stays `not_run` with null timestamps and digests: no VM was provisioned and no runtime mediation was observed. The separate `local_checks` list holds digests of deterministic local evidence records; these are reproducible observations, not VM scenario results and not proof of enforcement. The flags `vm_execution_verified`, `runtime_protection_validated`, `human_acceptance_verified` and `certification_claim` are always false. This bundle is not a valid VM evidence manifest under the contract below and cannot close #18.
 
 ## Versioned evidence metadata contract
 

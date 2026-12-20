@@ -5,6 +5,7 @@ use guardian_core::protocol::{Method as CoreMethod, RequestId, Session, State};
 use serde_json::{Map, Value};
 use std::io::Write;
 
+pub mod authorized_gate;
 pub mod gate;
 
 pub const FIXTURE_VERSION: &str = "2025-06-18";

@@ -13,3 +13,9 @@ The ledger now supports explicit negative decisions, including cancellation of a
 The optional TimedFixtureApprovals facade owns its ledger and samples a process-local monotonic Instant rather than accepting caller timestamps. TTL is bounded to 1–120 seconds, with whole-second granularity that may shorten a lifetime by less than one second. The legacy deterministic tick-based fixture remains available. Session and policy labels, the digest, mode, finding and approval events are still synthetic and supplied by the caller. This facade is not an authenticated approver or production permission mechanism. Five additional tests exercise cancellation, scoped revocation, lifetime bounds, single-use and expiry without sleep.
 
 No additional dependencies, credentials, persistent storage or runtime dispatch are introduced.
+
+## Operation-bound approval authority
+
+`trusted_approval::TrustedApprovals` complements the fixture ledger with an authority-owned binding: callers no longer supply the parameter digest, timestamp or a per-call approver identity. The binding covers principal, session, server, tool, **canonical parameter bytes**, destination and policy revision. The approver identity is fixed at construction; approval is reached only through `ApprovalSurface`, never through a wire frame. `relay_authorized` re-evaluates policy, consumes the ticket atomically and only then forwards once. Mismatch, expiry, rejection, policy/revision change, lockdown or session revocation all prevent forwarding; a consumed ticket cannot be retried even when the downstream write fails. See [TRUSTED_APPROVAL_AUTHORITY.md](TRUSTED_APPROVAL_AUTHORITY.md).
+
+This is still a synthetic in-process authority: it does not authenticate a human, expose an IPC/UI surface, compute a cryptographic digest or grant real permissions. No new dependency, listener or credential is introduced.

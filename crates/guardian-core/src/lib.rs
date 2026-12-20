@@ -3,6 +3,7 @@
 
 pub mod mediation;
 pub mod approval;
+pub mod trusted_approval;
 pub mod protocol;
 pub mod fixture_dispatch;
 pub mod fixture_data;

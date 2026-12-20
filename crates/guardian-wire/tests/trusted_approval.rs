@@ -1,12 +1,12 @@
 //! Synthetic integration tests for the operation-bound approval decision path.
 //! No real identity, transport, approval surface or execution is involved.
-use guardian_core::protocol::State;
+use guardian_core::protocol::{Method as CoreMethod, State};
 use guardian_core::trusted_approval::{Clock, SyntheticClock, TrustedError};
 use guardian_core::{Effect, Finding, Mode, ProposedAction, Rule};
 use guardian_wire::session::authorized_gate::{
     AuthorizedError, AuthorizedGate, AuthorizedOutcome, GateConfig,
 };
-use guardian_wire::session::SessionError;
+use guardian_wire::session::{Accepted, SessionError};
 use std::io::{self, Write};
 
 const INIT: &[u8] = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"fixture\",\"version\":\"1\"}}}\n";
@@ -352,4 +352,83 @@ fn output_failure_consumes_ticket_without_retry() {
         Err(AuthorizedError::InvalidState)
     );
     assert_eq!(out.writes, 1);
+}
+
+#[test]
+fn request_id_is_bound_to_the_ticket() {
+    let rules = [rule(Effect::RequireApproval)];
+    let mut gate = interactive(&rules);
+    ready(&mut gate);
+    let mut out = Witness::fresh();
+    let ticket = pending(&mut gate, 2, "fixture", "{}", &mut out);
+    gate.approvals().approve(ticket).unwrap();
+    // Same operation, different correlation ID: the held request was ID 2.
+    let other_id = call(3, "fixture", "{}");
+    assert_eq!(
+        gate.relay_authorized(ticket, &other_id, &mut out),
+        Err(AuthorizedError::Approval(TrustedError::Mismatch))
+    );
+    assert!(out.untouched());
+}
+
+#[test]
+fn forwarded_call_response_correlates() {
+    let rules = [rule(Effect::RequireApproval)];
+    let mut gate = interactive(&rules);
+    ready(&mut gate);
+    let frame = call(2, "fixture", "{}");
+    let mut out = Witness::fresh();
+    let ticket = pending(&mut gate, 2, "fixture", "{}", &mut out);
+    gate.approvals().approve(ticket).unwrap();
+    assert_eq!(
+        gate.relay_authorized(ticket, &frame, &mut out),
+        Ok(AuthorizedOutcome::Tool {
+            finding: Some(Finding::ApprovalRequired),
+            action: ProposedAction::Permit,
+            forwarded: true,
+        })
+    );
+    out.bytes.clear();
+    out.writes = 0;
+    out.flushes = 0;
+    let response = b"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[]}}\n";
+    assert_eq!(
+        gate.relay_server(response, &mut out),
+        Ok(AuthorizedOutcome::Control(Accepted::Response(CoreMethod::ToolsCall)))
+    );
+    assert_eq!(out.bytes, response);
+    assert_eq!(gate.state(), State::Ready);
+}
+
+#[test]
+fn response_for_held_call_is_rejected() {
+    let rules = [rule(Effect::RequireApproval)];
+    let mut gate = interactive(&rules);
+    ready(&mut gate);
+    let mut out = Witness::fresh();
+    pending(&mut gate, 2, "fixture", "{}", &mut out);
+    let response = b"{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[]}}\n";
+    assert_eq!(
+        gate.relay_server(response, &mut out),
+        Err(AuthorizedError::Session(SessionError::Lifecycle))
+    );
+    assert!(out.untouched());
+    assert_eq!(gate.state(), State::Closed);
+}
+
+#[test]
+fn rounded_numbers_never_receive_an_approval_binding() {
+    let rules = [rule(Effect::RequireApproval)];
+    for value in ["18446744073709551616", "18446744073709551617"] {
+        let mut gate = interactive(&rules);
+        ready(&mut gate);
+        let mut out = Witness::fresh();
+        let frame = call(2, "fixture", &format!(r#"{{"n":{value}}}"#));
+        assert_eq!(
+            gate.relay_client(&frame, &mut out),
+            Err(AuthorizedError::Session(SessionError::Shape))
+        );
+        assert!(out.untouched());
+        assert_eq!(gate.state(), State::Closed);
+    }
 }

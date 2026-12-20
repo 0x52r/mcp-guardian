@@ -7,6 +7,7 @@
 //! authority: it neither authenticates a human nor exposes an IPC/UI surface.
 //! No secrets or raw parameter values are logged or persisted.
 use crate::mediation::MAX_FRAME;
+use crate::protocol::RequestId;
 use crate::{valid_id, Finding, Mode};
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -89,12 +90,13 @@ impl ApproverIdentity {
 /// The exact operation an approval is bound to. `parameters` must be the
 /// canonical bytes derived by the trusted caller, never attacker-supplied
 /// display text.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Operation<'a> {
     pub principal: &'a str,
     pub session: &'a str,
     pub server: &'a str,
     pub tool: &'a str,
+    pub request_id: RequestId,
     pub parameters: &'a [u8],
     pub destination: &'a str,
     pub policy_revision: &'a str,
@@ -106,6 +108,7 @@ struct OwnedOperation {
     session: String,
     server: String,
     tool: String,
+    request_id: RequestId,
     parameters: Vec<u8>,
     destination: String,
     policy_revision: String,
@@ -118,6 +121,7 @@ impl OwnedOperation {
             session: op.session.to_owned(),
             server: op.server.to_owned(),
             tool: op.tool.to_owned(),
+            request_id: op.request_id.clone(),
             parameters: op.parameters.to_vec(),
             destination: op.destination.to_owned(),
             policy_revision: op.policy_revision.to_owned(),
@@ -130,6 +134,7 @@ impl OwnedOperation {
             session: &self.session,
             server: &self.server,
             tool: &self.tool,
+            request_id: self.request_id.clone(),
             parameters: &self.parameters,
             destination: &self.destination,
             policy_revision: &self.policy_revision,
@@ -281,13 +286,20 @@ impl<C: Clock> TrustedApprovals<C> {
         if mode != Mode::Interactive || finding != Finding::ApprovalRequired {
             return Err(TrustedError::NotEligible);
         }
-        if entry.operation.borrowed() != *op {
+        if entry.operation.borrowed() != op.clone() {
             return Err(TrustedError::Mismatch);
         }
         if !entry.approved {
             return Err(TrustedError::NotApproved);
         }
         Ok(())
+    }
+
+    /// True while a ticket for this request is still held, i.e. approved or
+    /// pending approval but not yet forwarded. Used to reject server responses
+    /// that arrive before the corresponding request reached the downstream.
+    pub fn has_pending_request(&self, id: &RequestId) -> bool {
+        self.pending.values().any(|p| p.operation.request_id == *id)
     }
 
     pub fn revoke_session(&mut self, principal: &str, session: &str) {
@@ -315,6 +327,7 @@ mod tests {
             session: "session1",
             server: "demo",
             tool: "fixture",
+            request_id: RequestId::Integer(2),
             parameters: b"{\"token\":\"synthetic\"}",
             destination: "local",
             policy_revision: "rev1",
@@ -356,6 +369,7 @@ mod tests {
             Operation { session: "other", ..op() },
             Operation { server: "other", ..op() },
             Operation { tool: "other", ..op() },
+            Operation { request_id: RequestId::Integer(3), ..op() },
             Operation { parameters: b"{\"token\":\"changed\"}", ..op() },
             Operation { destination: "other", ..op() },
             Operation { policy_revision: "rev2", ..op() },

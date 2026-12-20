@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2.0 — experimental pre-release
+
+- Homologation record for the v0.1.0 experimental pre-release, with reproducible SBOM fingerprint and recorded limitations (#60, PR #62).
+- Deterministic local lab scaffold for the isolated VM evidence work: topology declaration, synthetic framing probes and an evidence bundle that keeps every VM scenario explicitly `not_run` (#18, PR #63).
+- VM evidence playbook and strict manifest assembler for assembling versioned evidence manifests from explicitly supplied artifacts (#18, PR #64).
+- Operation-bound trusted approval authority fixture: approvals bound to the exact operation (including request ID and canonical argument bytes), fail-closed on numbers that would lose precision, and rejection of server responses for calls still held for approval (#13, PR #65).
+- M8ven Trust Index listing claimed by the publisher, with badge in the README (PR #61).
+
+No live discovery or enforcement is available. The lab scaffold executes no VM and proves no security property; VM scenarios remain unexecuted (#18). Approvals remain a synthetic in-process fixture: no authenticated human approver, IPC/UI surface or production grant exists (#13).
+
+This GitHub source pre-release is experimental; it is not production-ready or a security certification.
+The Python package remains a development snapshot; no package distribution or signed artifact is published by this source tag (#17).
+
 ## v0.1.0 — experimental pre-release
 
 - Initial experimental CLI foundation, bilingual documentation and CI.

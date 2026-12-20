@@ -7,28 +7,50 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from mcp_guardian import SafeArgumentParser
+from mcp_guardian import SafeArgumentParser, load_config
 from lab import offline_baseline, stdio_baseline, wire_reference
 from lab.topology import TOPOLOGY_V1, canonical_bytes, topology_digest, validate_topology
 
 SCENARIOS = tuple(f"L{i:02d}" for i in range(1, 13))
 
 
+def _wire_frames():
+    """One valid frame and two variants whose only defect is framing."""
+    def frame(params):
+        request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+        return (json.dumps(request, sort_keys=True, separators=(",", ":"))
+                .encode("utf-8") + b"\n")
+
+    valid = frame({"name": "fixture", "arguments": {}})
+    oversized = frame({"name": "fixture", "arguments": {},
+                       "padding": "x" * wire_reference.MAX_FRAME})
+    return {"valid": valid, "bom": b"\xef\xbb\xbf" + valid, "oversize": oversized}
+
+
+def _rejected(raw):
+    try:
+        wire_reference.decode_frame(raw)
+    except ValueError:
+        return True
+    return False
+
+
 def _wire_check():
     """Fixed synthetic framing assertions; never interprets tool arguments."""
-    valid = (b'{"jsonrpc":"2.0","id":1,"method":"tools/call",'
-             b'"params":{"name":"fixture","arguments":{}}}\n')
-    metadata = wire_reference.decode_frame(valid)
-    rejected = 0
-    for raw in (b"\xef\xbb\xbf{}\n", b"x" * (wire_reference.MAX_FRAME + 1) + b"\n"):
-        try:
-            wire_reference.decode_frame(raw)
-        except ValueError:
-            rejected += 1
+    frames = _wire_frames()
+    metadata = wire_reference.decode_frame(frames["valid"])
+    oversized = load_config(frames["oversize"][:-1])
     checks = {
         "valid_request_metadata": metadata == {"kind": "request", "id": 1,
                                                 "method": "tools/call"},
-        "bom_and_oversize_rejected": rejected == 2,
+        "bom_rejected": _rejected(frames["bom"]),
+        "bom_only_defect_is_prefix": wire_reference.decode_frame(frames["bom"][3:]) == metadata,
+        "oversize_rejected": _rejected(frames["oversize"]),
+        "oversize_only_defect_is_length": (
+            len(frames["oversize"]) > wire_reference.MAX_FRAME + 1
+            and oversized.get("jsonrpc") == "2.0" and oversized.get("id") == 1
+            and oversized.get("method") == "tools/call"
+            and isinstance(oversized.get("params"), dict)),
     }
     return {"schema_version": 1, "scope": "synthetic_wire_framing", "checks": checks}
 

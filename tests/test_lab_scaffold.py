@@ -9,7 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from lab import lab_scaffold, offline_baseline, stdio_baseline
+from mcp_guardian import load_config
+from lab import lab_scaffold, offline_baseline, stdio_baseline, wire_reference
 from lab.topology import TOPOLOGY_V1, canonical_bytes, topology_digest, validate_topology
 
 
@@ -56,6 +57,35 @@ class LocalCheckTests(unittest.TestCase):
             self.assertEqual(record["digest_sha256"],
                              hashlib.sha256(canonical_bytes(evidence)).hexdigest())
         self.assertEqual(checks, lab_scaffold.run_local_checks())
+
+    def test_framing_probes_isolate_the_defect(self):
+        frames = lab_scaffold._wire_frames()
+        metadata = wire_reference.decode_frame(frames["valid"])
+        self.assertEqual(wire_reference.decode_frame(frames["bom"][3:]), metadata)
+        with self.assertRaises(ValueError):
+            wire_reference.decode_frame(frames["bom"])
+        self.assertGreater(len(frames["oversize"]), wire_reference.MAX_FRAME + 1)
+        with self.assertRaises(ValueError):
+            wire_reference.decode_frame(frames["oversize"])
+        oversized = load_config(frames["oversize"][:-1])
+        self.assertEqual((oversized["jsonrpc"], oversized["id"], oversized["method"]),
+                         ("2.0", 1, "tools/call"))
+        self.assertIsInstance(oversized["params"], dict)
+
+    def test_evidence_detects_a_framing_guard_regression(self):
+        original = lab_scaffold.wire_reference.decode_frame
+
+        def permissive(raw):
+            data = load_config(raw.decode("utf-8-sig").rstrip("\n").encode("utf-8"))
+            return {"kind": "request", "id": data["id"], "method": data["method"]}
+
+        lab_scaffold.wire_reference.decode_frame = permissive
+        try:
+            regressed = lab_scaffold._wire_check()
+        finally:
+            lab_scaffold.wire_reference.decode_frame = original
+        self.assertFalse(all(regressed["checks"].values()))
+        self.assertNotEqual(regressed, lab_scaffold._wire_check())
 
 
 class BundleTests(unittest.TestCase):

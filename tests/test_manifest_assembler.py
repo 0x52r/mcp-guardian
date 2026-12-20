@@ -128,6 +128,28 @@ class ManifestAssemblyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             assemble(data, COMMIT, self.root)
 
+    def test_cyclic_symlink_keeps_the_exit_two_contract(self):
+        link = self.root / "evidence" / "loop.jsonl"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            link.symlink_to(link)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are unavailable in this environment")
+        data = assembly_spec()
+        data["environment"]["isolation_artifact"] = "evidence/loop.jsonl"
+        with self.assertRaises(ValueError):
+            assemble(data, COMMIT, self.root)
+        spec_path = self.root / "spec.json"
+        spec_path.write_text(json.dumps(data), encoding="utf-8")
+        command = [sys.executable, str(ROOT / "lab" / "manifest_assembler.py"),
+                   str(spec_path), "--expected-commit", COMMIT,
+                   "--artifacts-root", str(self.root)]
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("error: invalid or unavailable evidence assembly inputs", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertNotIn(str(self.root), result.stderr)
+
     def test_cli_roundtrip_with_validator(self):
         self._write_executed_artifacts()
         spec_path = self.root / "spec.json"

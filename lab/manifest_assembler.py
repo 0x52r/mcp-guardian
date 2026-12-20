@@ -36,13 +36,24 @@ def _relative_path(value):
     return Path(value)
 
 
+def _resolved(path):
+    # Cyclic symlinks raise RuntimeError on Python 3.11/3.12; keep the exit-2 contract.
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError):
+        raise ValueError("artifact not available") from None
+
+
 def _digest(root, value):
-    path = (root / _relative_path(value)).resolve()
-    base = root.resolve()
+    path = _resolved(root / _relative_path(value))
+    base = _resolved(root)
     if not path.is_relative_to(base) or not path.is_file():
         raise ValueError("artifact not available")
-    with path.open("rb") as stream:
-        raw = stream.read(MAX_BYTES + 1)
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_BYTES + 1)
+    except OSError:
+        raise ValueError("artifact not available") from None
     if len(raw) > MAX_BYTES:
         raise ValueError("artifact too large")
     return hashlib.sha256(raw).hexdigest()
@@ -124,7 +135,7 @@ def main():
         with args.spec.open("rb") as stream:
             spec = load_config(stream.read(MAX_BYTES + 1))
         manifest, summary = assemble(spec, args.expected_commit, args.artifacts_root)
-    except (OSError, ValueError, UnicodeError):
+    except (OSError, ValueError, UnicodeError, RuntimeError):
         parser.exit(2, "error: invalid or unavailable evidence assembly inputs\n")
     print(json.dumps(manifest, sort_keys=True, ensure_ascii=True))
     return 0 if summary["all_scenarios_reported_pass"] else 3

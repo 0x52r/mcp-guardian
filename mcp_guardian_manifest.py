@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from mcp_guardian import MAX_BYTES, load_config
+from mcp_guardian import load_config, read_bounded_file
 from mcp_guardian_review import MAX_ENTRIES, SafeParser
 
 CAPABILITIES = ("read", "write", "delete", "execute", "network", "credential_access")
@@ -53,8 +53,7 @@ def compare_manifests(before, after):
 
 
 def read_manifest(path):
-    with path.open("rb") as stream:
-        return load_config(stream.read(MAX_BYTES + 1))
+    return load_config(read_bounded_file(path))
 
 
 def main():

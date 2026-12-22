@@ -1,6 +1,8 @@
 """Local, read-only MCP configuration inventory."""
 import argparse
 import json
+import os
+import stat
 from pathlib import Path
 
 MAX_BYTES = 1024 * 1024
@@ -38,6 +40,29 @@ def load_config(raw):
         elif isinstance(value, list):
             pending.extend((item, depth + 1) for item in value)
     return data
+
+
+def read_bounded_file(path):
+    """Read at most MAX_BYTES + 1 bytes from an explicitly supplied file.
+
+    Only regular files are accepted. Opening a FIFO for reading can block
+    indefinitely, and devices or directories are not configuration files, so
+    fail closed instead of waiting on a special file. A symlink is followed
+    only when its target is a regular file. The non-blocking flag is a no-op
+    for regular files; it exists so that opening a FIFO cannot hang before
+    the file type can be checked.
+    """
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    descriptor = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise ValueError("expected a regular file")
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = None
+            return stream.read(MAX_BYTES + 1)
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
 
 
 def inventory(data, *, config_format="mcpservers", redact_aliases=False):
@@ -83,8 +108,7 @@ def main():
     parser.add_argument("--redact-aliases", action="store_true")
     args = parser.parse_args()
     try:
-        with args.config.open("rb") as stream:
-            raw = stream.read(MAX_BYTES + 1)
+        raw = read_bounded_file(args.config)
         report = inventory(load_config(raw), config_format=args.config_format,
                            redact_aliases=args.redact_aliases)
     except (OSError, ValueError, UnicodeError):

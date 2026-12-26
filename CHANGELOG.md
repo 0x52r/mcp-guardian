@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Synthetic conformance vectors for the interoperability observation v1 envelope, with schema/validator parity tests (#16). Local agreement only: no ARX/NOETRA compatibility, authentication or transport is added or claimed.
 - Inventory, review, manifest and status inputs must now be regular files. Directories, devices and FIFOs are rejected with the existing sanitized diagnostics instead of being opened, so a special file cannot block a CLI indefinitely. Symlinks to regular files still work.
 
 ## v0.2.0 — experimental pre-release

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Inventory, review, manifest and status inputs must now be regular files. Directories, devices and FIFOs are rejected with the existing sanitized diagnostics instead of being opened, so a special file cannot block a CLI indefinitely. Symlinks to regular files still work.
+
 ## v0.2.0 — experimental pre-release
 
 - Homologation record for the v0.1.0 experimental pre-release, with reproducible SBOM fingerprint and recorded limitations (#60, PR #62).

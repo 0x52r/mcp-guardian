@@ -2,9 +2,21 @@ import json
 import unittest
 from pathlib import Path
 
-from integrations.event_contract import SOURCE_KINDS, summarize_fixture, validate_event
+from integrations.event_contract import (
+    FIELDS,
+    FINDINGS,
+    ID,
+    SOURCE_KINDS,
+    summarize_fixture,
+    validate_event,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
+VECTORS = json.loads(
+    (ROOT / "tests" / "fixtures" / "interop-conformance-vectors-v1.json").read_text(
+        encoding="utf-8"
+    )
+)
 
 
 def event(source="mcp-guardian"):
@@ -38,3 +50,60 @@ class InteropTests(unittest.TestCase):
         self.assertEqual(set(schema["required"]), set(event()))
         self.assertEqual(set(schema["properties"]["source"]["enum"]), set(SOURCE_KINDS))
         self.assertFalse(schema["additionalProperties"])
+
+    def test_conformance_vectors(self):
+        names = [vector["name"] for vector in VECTORS["valid"] + VECTORS["invalid"]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(
+            {vector["event"]["source"] for vector in VECTORS["valid"]}, set(SOURCE_KINDS)
+        )
+        self.assertEqual(
+            {vector["event"]["finding"] for vector in VECTORS["valid"]}, set(FINDINGS)
+        )
+        for vector in VECTORS["valid"]:
+            with self.subTest(vector=vector["name"]):
+                self.assertEqual(validate_event(vector["event"]), vector["event"])
+                result = summarize_fixture(vector["event"])
+                self.assertFalse(result["source_authenticated"])
+                self.assertFalse(result["authorization_granted"])
+        for vector in VECTORS["invalid"]:
+            with self.subTest(vector=vector["name"]):
+                with self.assertRaisesRegex(
+                    ValueError, "^invalid interoperability observation$"
+                ):
+                    validate_event(vector["event"])
+
+    def test_schema_validator_parity(self):
+        schema = json.loads((ROOT / "schemas" / "interop-event-v1.json").read_text(encoding="utf-8"))
+        properties = schema["properties"]
+        self.assertEqual(set(schema["required"]), FIELDS)
+        self.assertEqual(set(properties), FIELDS)
+        self.assertFalse(schema["additionalProperties"])
+        self.assertEqual(set(properties["source"]["enum"]), set(SOURCE_KINDS))
+        self.assertEqual(set(properties["kind"]["enum"]), set(SOURCE_KINDS.values()))
+        self.assertEqual(set(properties["finding"]["enum"]), set(FINDINGS))
+        self.assertEqual(properties["schema_version"], {"type": "integer", "const": 1})
+        for field in ("event_id", "correlation_id"):
+            self.assertEqual(properties[field]["type"], "string")
+            self.assertEqual(properties[field]["pattern"], f"^{ID.pattern}$")
+
+    def test_source_kind_mismatch_is_a_validator_only_rejection(self):
+        # The JSON schema enums alone accept every source/kind combination;
+        # only the runtime validator binds a kind to its source. Lock that
+        # gap in so schema-only consumers are not mistaken for conformance.
+        schema = json.loads((ROOT / "schemas" / "interop-event-v1.json").read_text(encoding="utf-8"))
+        mismatches = [
+            vector
+            for vector in VECTORS["invalid"]
+            if vector["name"].startswith("source/kind mismatch")
+        ]
+        self.assertEqual(len(mismatches), len(SOURCE_KINDS))
+        for vector in mismatches:
+            with self.subTest(vector=vector["name"]):
+                item = vector["event"]
+                self.assertIn(item["source"], schema["properties"]["source"]["enum"])
+                self.assertIn(item["kind"], schema["properties"]["kind"]["enum"])
+                with self.assertRaisesRegex(
+                    ValueError, "^invalid interoperability observation$"
+                ):
+                    validate_event(item)

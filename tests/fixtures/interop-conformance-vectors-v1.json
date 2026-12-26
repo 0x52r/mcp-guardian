@@ -1,0 +1,260 @@
+{
+  "description": "Synthetic conformance vectors for the project-owned interoperability observation v1 envelope. Passing these vectors proves local validator/schema agreement only; it does not prove ARX/NOETRA compatibility, source authentication, delivery or runtime protection.",
+  "invalid": [
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "integrity_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "source/kind mismatch: mcp-guardian with integrity kind"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "environment_observation",
+        "schema_version": 1,
+        "source": "arx"
+      },
+      "name": "source/kind mismatch: arx with environment kind"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "noetra"
+      },
+      "name": "source/kind mismatch: noetra with policy kind"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "execute",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "finding outside the enum"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "ALLOW",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "finding with wrong case"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "unknown-producer"
+      },
+      "name": "source outside the enum"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "command_request",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "kind outside the enum"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "event_id too short"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "event_id too long"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "event_id with uppercase hex"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "gggggggggggggggggggggggggggggggg",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "event_id with non-hex characters"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": 123,
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "event_id is not a string"
+    },
+    {
+      "event": {
+        "correlation_id": "synthetic-secret",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "correlation_id is free text"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "payload": "synthetic-secret",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "extra payload field"
+    },
+    {
+      "event": {
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "missing correlation_id"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": true,
+        "source": "mcp-guardian"
+      },
+      "name": "schema_version is a boolean"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": "1",
+        "source": "mcp-guardian"
+      },
+      "name": "schema_version is text"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1.0,
+        "source": "mcp-guardian"
+      },
+      "name": "schema_version is a float"
+    },
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 2,
+        "source": "mcp-guardian"
+      },
+      "name": "schema_version is a future version"
+    }
+  ],
+  "valid": [
+    {
+      "event": {
+        "correlation_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "finding": "deny",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "mcp-guardian policy deny"
+    },
+    {
+      "event": {
+        "correlation_id": "dddddddddddddddddddddddddddddddd",
+        "event_id": "cccccccccccccccccccccccccccccccc",
+        "finding": "allow",
+        "kind": "integrity_observation",
+        "schema_version": 1,
+        "source": "arx"
+      },
+      "name": "arx integrity allow"
+    },
+    {
+      "event": {
+        "correlation_id": "ffffffffffffffffffffffffffffffff",
+        "event_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "finding": "unknown",
+        "kind": "environment_observation",
+        "schema_version": 1,
+        "source": "noetra"
+      },
+      "name": "noetra environment unknown"
+    },
+    {
+      "event": {
+        "correlation_id": "fedcba9876543210fedcba9876543210",
+        "event_id": "0123456789abcdef0123456789abcdef",
+        "finding": "degraded",
+        "kind": "policy_observation",
+        "schema_version": 1,
+        "source": "mcp-guardian"
+      },
+      "name": "mcp-guardian policy degraded"
+    }
+  ]
+}

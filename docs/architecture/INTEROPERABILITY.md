@@ -8,6 +8,8 @@ Future transport must authenticate each producer, enforce per-source schema and 
 
 Fixture tests validate local data only; they do not prove authentication, delivery, ARX/NOETRA compatibility or runtime protection.
 
+Synthetic conformance vectors (`tests/fixtures/interop-conformance-vectors-v1.json`) pin the local envelope: valid observations for each source label, and invalid ones covering source/kind mismatches, findings/sources/kinds outside the enums, malformed identifiers, extra or missing fields, and non-integer or future `schema_version` values. Tests also check parity between `schemas/interop-event-v1.json` and the runtime validator (fields, enums, identifier pattern, version constant). Note the deliberate gap they document: the JSON schema enums alone accept any source/kind combination, and only the runtime validator binds a kind to its source, so schema-only validation is not conformance. Passing these vectors proves local validator/schema agreement only; it does not prove compatibility with ARX or NOETRA, source authentication, delivery or runtime protection.
+
 ## Offline fixture authentication candidate
 
 The optional fixture verifier uses HMAC-SHA-256 over a domain-separated, sorted, compact ASCII JSON encoding of the existing strictly validated v1 envelope. A distinct synthetic 32-byte key is configured out of band for each source. It checks the tag using constant-time comparison and rejects repeated (source, event_id) pairs. The in-memory set holds at most 256 accepted events; once full the instance rejects further events without eviction. Invalid MACs do not reserve IDs. The verifier is single-threaded, has no transport, stores no keys on disk, and does not grant permission. All tests use synthetic keys.

@@ -1,4 +1,5 @@
 """Read-only, local console overview of an explicitly supplied inventory."""
+import json
 from pathlib import Path
 
 from mcp_guardian_review import (
@@ -72,12 +73,28 @@ def render_review(changes, policy, language):
     return "\n\n".join(sections)
 
 
+def render_json(counts, changes=None, policy=None):
+    """Aggregate counts only; never identifiers, aliases or input text."""
+    report = {
+        "schema_version": 1,
+        "inventory": {"total": sum(counts.values()), **counts},
+        "active_protection": "not_assessed",
+    }
+    if changes is not None:
+        report["changes"] = dict(changes)
+    if policy is not None:
+        report["policy_findings"] = {**policy, "authorization": False}
+    return json.dumps(report, ensure_ascii=False, sort_keys=True)
+
+
 def main():
     parser = SafeParser(description=__doc__)
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("--language", choices=("en", "pt-BR"), default="en")
     parser.add_argument("--baseline", type=Path, help="Compare with an explicit baseline snapshot.")
     parser.add_argument("--policy", type=Path, help="Summarize findings from an explicit offline policy.")
+    parser.add_argument("--json", action="store_true",
+                        help="Emit aggregate counts as JSON instead of text.")
     parser.add_argument("--stable-aliases", action="store_true",
                         help="Confirm aliases are stable, not snapshot-local pseudonyms.")
     args = parser.parse_args()
@@ -86,14 +103,18 @@ def main():
     try:
         # Counts only: never render untrusted identifiers or terminal sequences.
         snapshot = read_json(args.snapshot)
-        overview = render(summarize(snapshot), args.language)
+        counts = summarize(snapshot)
         changes = (summarize_changes(read_json(args.baseline), snapshot)
                    if args.baseline is not None else None)
         policy = (summarize_policy(snapshot, read_json(args.policy))
                   if args.policy is not None else None)
-        review = render_review(changes, policy, args.language)
         # Do not emit a partial overview if a requested review was invalid.
-        print(overview + ("\n\n" + review if review else ""))
+        if args.json:
+            print(render_json(counts, changes, policy))
+        else:
+            overview = render(counts, args.language)
+            review = render_review(changes, policy, args.language)
+            print(overview + ("\n\n" + review if review else ""))
     except (OSError, ValueError, UnicodeError):
         parser.exit(2, "error: invalid or unsupported status input\n")
     return 0

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Additional synthetic authorization fixture tests (#13): exact expiry-boundary ticks, fabricated tickets, failed consumption burning the ticket, cross-ticket approval isolation, capacity released by expiry, exact size/TTL bounds, policy divergence at consumption time, canonical argument key-order equivalence and fractional-number rejection. Tests only; no production code, approver, UI or gateway change.
 - Inventory, review, manifest and status inputs must now be regular files. Directories, devices and FIFOs are rejected with the existing sanitized diagnostics instead of being opened, so a special file cannot block a CLI indefinitely. Symlinks to regular files still work.
 
 ## v0.2.0 — experimental pre-release

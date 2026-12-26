@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mcp_guardian_status import render, render_review, summarize, summarize_changes, summarize_policy
+from mcp_guardian_status import (render, render_json, render_review, summarize,
+                               summarize_changes, summarize_policy)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -116,3 +117,46 @@ class StatusTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, "")
             self.assertNotIn("synthetic-secret", result.stderr)
+
+
+    def test_json_aggregates_only(self):
+        counts = summarize(self.after)
+        changes = summarize_changes(self.before, self.after)
+        policy = summarize_policy(self.after, self.policy)
+        raw = render_json(counts, changes, policy)
+        self.assertNotIn("secret", raw)
+        self.assertNotIn("\x1b", raw)
+        report = json.loads(raw)
+        self.assertEqual(report["inventory"],
+                         {"total": 3, "stdio": 1, "remote": 1, "unknown": 1})
+        self.assertEqual(report["changes"], changes)
+        self.assertEqual(report["policy_findings"],
+                         {**policy, "authorization": False})
+        self.assertEqual(report["active_protection"], "not_assessed")
+        bare = json.loads(render_json(counts))
+        self.assertNotIn("changes", bare)
+        self.assertNotIn("policy_findings", bare)
+
+    def test_json_cli_and_sanitized_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / (name + ".json")
+                     for name in ("baseline", "current", "policy")]
+            for path, data in zip(paths, (self.before, self.after, self.policy)):
+                path.write_text(json.dumps(data), encoding="utf-8")
+            cmd = [sys.executable, "-m", "mcp_guardian_status", str(paths[1]), "--json"]
+            env = dict(os.environ, PYTHONIOENCODING="utf-8")
+            def invoke(args):
+                return subprocess.run(cmd + args, cwd=ROOT, capture_output=True,
+                                      encoding="utf-8", env=env, timeout=5)
+            result = invoke(["--baseline", str(paths[0]), "--policy", str(paths[2]),
+                             "--stable-aliases"])
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertNotIn("secret", result.stdout)
+            self.assertNotIn("\x1b", result.stdout)
+            self.assertEqual(json.loads(result.stdout)["inventory"]["total"], 3)
+            denied = invoke(["--baseline", str(paths[0])])
+            self.assertEqual((denied.returncode, denied.stdout), (2, ""))
+            paths[1].write_text('{"synthetic-secret": true}', encoding="utf-8")
+            invalid = invoke([])
+            self.assertEqual((invalid.returncode, invalid.stdout), (2, ""))
+            self.assertNotIn("synthetic-secret", invalid.stderr)

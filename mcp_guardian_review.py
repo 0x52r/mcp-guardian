@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from mcp_guardian import MAX_BYTES, load_config
+from mcp_guardian import load_config, read_bounded_file
 
 TRANSPORTS = ("stdio", "remote", "unknown")
 MAX_ENTRIES = 256
@@ -94,8 +94,7 @@ class SafeParser(argparse.ArgumentParser):
 
 
 def read_json(path):
-    with path.open("rb") as stream:
-        return load_config(stream.read(MAX_BYTES + 1))
+    return load_config(read_bounded_file(path))
 
 
 def main():

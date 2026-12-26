@@ -1,6 +1,6 @@
 # Offline input formats and privacy
 
-Select an input explicitly; no client discovery, variable interpolation, connection or command execution.
+Select an input explicitly; no client discovery, variable interpolation, connection or command execution. The input must be a regular file: directories, devices and FIFOs are rejected instead of being opened, so a special file cannot block the CLI. A symlink is followed only when its target is a regular file.
 
 - `--format mcpservers` (default): strict JSON with `mcpServers` object, compatible with the local Claude Desktop command/args declaration shape. Reference: https://py.sdk.modelcontextprotocol.io/get-started/real-host/
 - `--format vscode`: strict JSON with `servers` object, for the editor-managed legacy VS Code mcp.json format. This is not a claim of support for the newer Copilot harness or every VS Code configuration. Reference: https://code.visualstudio.com/docs/agents/reference/mcp-configuration

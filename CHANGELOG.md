@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Status CLI `--json` output with aggregate counts only (inventory, optional changes and policy findings marked as not authorization); no aliases or input text, sanitized errors unchanged (Refs #15).
 - Inventory, review, manifest and status inputs must now be regular files. Directories, devices and FIFOs are rejected with the existing sanitized diagnostics instead of being opened, so a special file cannot block a CLI indefinitely. Symlinks to regular files still work.
 
 ## v0.2.0 — experimental pre-release
